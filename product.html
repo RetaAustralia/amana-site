@@ -947,7 +947,29 @@ function getCurrentSelection() {
 // Adds the current selection to the cart and shows a confirmation toast,
 // without navigating away — so items can also be added from other.html
 // before heading to checkout.
+function getRetatrutideCartQuantity() {
+    return readCartItems().reduce((sum, item) => {
+        const match = String(item.label || "").match(/^\s*(\d+)\s*x\s*Retatrutide\b/i);
+        return sum + (match ? Number(match[1]) : 0);
+    }, 0);
+}
+
 function addCurrentToCart() {
+    const alreadyInCart = getRetatrutideCartQuantity();
+    const remaining = Math.max(0, 2 - alreadyInCart);
+
+    if (remaining === 0) {
+        showCartToast("Maximum of 2 Retatrutide units per order reached.");
+        updateCartUI();
+        openCartDropdown();
+        return;
+    }
+
+    const qtyInput = document.getElementById("quantity");
+    const requested = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+    qtyInput.value = Math.min(requested, remaining);
+    updateSelection();
+
     const { summary, total } = getCurrentSelection();
     addCartLine(summary, total);
     showCartToast(`✓ Added ${summary} to cart`);
@@ -1007,10 +1029,21 @@ function removeCartLine(e, id) {
 }
 
 function goToCheckout() {
-    const { summary, total } = getCurrentSelection();
-    addCartLine(summary, total);
+    const alreadyInCart = getRetatrutideCartQuantity();
+    const remaining = Math.max(0, 2 - alreadyInCart);
 
-    // MOVE TO CHECKOUT
+    // Add only the quantity that fits within the two-unit order limit.
+    if (remaining > 0) {
+        const qtyInput = document.getElementById("quantity");
+        const requested = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+        qtyInput.value = Math.min(requested, remaining);
+        updateSelection();
+
+        const { summary, total } = getCurrentSelection();
+        addCartLine(summary, total);
+    }
+
+    // If the cart already contains two units, proceed without adding more.
     window.location.href = "checkout.html";
 }
 
