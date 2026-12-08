@@ -544,7 +544,7 @@ max-height: 80px;
 
             <div class="qty-box">
                 <label style="font-weight: bold; display: block; margin-bottom: 8px;">Quantity:</label>
-<input type="number" id="quantity" value="1" min="1" onchange="updateSelection()" style="width: 80px; padding: 12px; border: 2px solid #ddd; border-radius: 10px;">
+<input type="number" id="quantity" value="1" min="1" max="2" onchange="updateSelection()" style="width: 80px; padding: 12px; border: 2px solid #ddd; border-radius: 10px;">
             </div>
 
             <div class="option-box" style="display: none;">
@@ -868,6 +868,7 @@ function updateSelection() {
     const select = document.getElementById("productSelect");
     const option = select.options[select.selectedIndex];
     const qtyInput = document.getElementById("quantity");
+    qtyInput.value = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
     
     const price = parseFloat(option.dataset.price);
     const image = option.dataset.image;
@@ -923,7 +924,9 @@ function addCartLine(label, price) {
 function getCurrentSelection() {
     const select = document.getElementById("productSelect");
     const option = select.options[select.selectedIndex];
-    const quantity = parseInt(document.getElementById("quantity").value) || 1;
+    const qtyInput = document.getElementById("quantity");
+    const quantity = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+    qtyInput.value = quantity;
 
     const price = parseFloat(option.dataset.price);
     let total = price * quantity;
