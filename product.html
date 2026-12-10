@@ -544,7 +544,7 @@ max-height: 80px;
 
             <div class="qty-box">
                 <label style="font-weight: bold; display: block; margin-bottom: 8px;">Quantity:</label>
-<input type="number" id="quantity" value="1" min="1" max="1" onchange="updateSelection()" style="width: 80px; padding: 12px; border: 2px solid #ddd; border-radius: 10px;">
+<input type="number" id="quantity" value="1" min="1" max="1" step="1" readonly aria-label="Quantity (maximum 1 vial)" style="width: 80px; padding: 12px; border: 2px solid #ddd; border-radius: 10px; background: #f5f5f5;">
             </div>
 
             <div class="option-box" style="display: none;">
@@ -868,7 +868,8 @@ function updateSelection() {
     const select = document.getElementById("productSelect");
     const option = select.options[select.selectedIndex];
     const qtyInput = document.getElementById("quantity");
-    qtyInput.value = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+    // This product is limited to one vial per order.
+    qtyInput.value = 1;
     
     const price = parseFloat(option.dataset.price);
     const image = option.dataset.image;
@@ -925,7 +926,8 @@ function getCurrentSelection() {
     const select = document.getElementById("productSelect");
     const option = select.options[select.selectedIndex];
     const qtyInput = document.getElementById("quantity");
-    const quantity = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+    // Enforce the one-vial limit even if the input is changed manually.
+    const quantity = 1;
     qtyInput.value = quantity;
 
     const price = parseFloat(option.dataset.price);
@@ -956,18 +958,17 @@ function getRetatrutideCartQuantity() {
 
 function addCurrentToCart() {
     const alreadyInCart = getRetatrutideCartQuantity();
-    const remaining = Math.max(0, 2 - alreadyInCart);
 
-    if (remaining === 0) {
-        showCartToast("Maximum of 1 Retatrutide unit per order until the New Year.");
+    // Do not allow another Retatrutide vial to be added in a later click.
+    if (alreadyInCart >= 1) {
+        showCartToast("Maximum of 1 Retatrutide vial per order.");
         updateCartUI();
         openCartDropdown();
         return;
     }
 
     const qtyInput = document.getElementById("quantity");
-    const requested = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
-    qtyInput.value = Math.min(requested, remaining);
+    qtyInput.value = 1;
     updateSelection();
 
     const { summary, total } = getCurrentSelection();
@@ -1030,20 +1031,18 @@ function removeCartLine(e, id) {
 
 function goToCheckout() {
     const alreadyInCart = getRetatrutideCartQuantity();
-    const remaining = Math.max(0, 2 - alreadyInCart);
 
-    // Add only the quantity that fits within the two-unit order limit.
-    if (remaining > 0) {
+    // Add one vial only if this product is not already in the shared cart.
+    if (alreadyInCart === 0) {
         const qtyInput = document.getElementById("quantity");
-        const requested = Math.min(2, Math.max(1, parseInt(qtyInput.value, 10) || 1));
-        qtyInput.value = Math.min(requested, remaining);
+        qtyInput.value = 1;
         updateSelection();
 
         const { summary, total } = getCurrentSelection();
         addCartLine(summary, total);
     }
 
-    // If the cart already contains two units, proceed without adding more.
+    updateCartUI();
     window.location.href = "checkout.html";
 }
 
