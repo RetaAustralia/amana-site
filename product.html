@@ -439,7 +439,25 @@ max-height: 80px;
             padding-top: 0.75rem; border-top: 1px solid #eee; margin-bottom: 1rem;
         }
         .cart-dropdown .btn-primary { width: 100%; padding: 0.9rem; font-size: 0.9rem; }
-    </style>
+    
+.orders-hold-banner {
+    position: fixed; top: 0; left: 0; width: 100%; z-index: 10020;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 2px 10px; padding: 9px 14px; text-align: center;
+    background: #fcf8e3; color: #76551f; border-bottom: 2px solid #f0dfaa;
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.orders-hold-banner strong:first-child { font-weight: 800; }
+body { padding-top: 66px !important; }
+.ordering-paused-note {
+    margin: 12px auto 0; padding: 12px 14px; max-width: 520px;
+    border: 1px solid #f0dfaa; border-radius: 10px; background: #fffaf0;
+    color: #76551f; text-align: center; font-weight: 700;
+}
+button.ordering-disabled, button:disabled { opacity: .55; cursor: not-allowed !important; }
+@media (max-width: 600px) { .orders-hold-banner { font-size: 11px; padding: 7px 9px; } body { padding-top: 82px !important; } }
+
+</style>
 </head>
 
 
@@ -497,22 +515,10 @@ max-height: 80px;
         </div>
     </nav>
 
-<div style="
-    position: fixed; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    background-color: #fcf8e3; 
-    color: #8a6d3b; 
-    text-align: center; 
-    padding: 10px 5px; 
-    font-size: 13px; 
-    font-weight: bold; 
-    border-bottom: 2px solid #faebcc; 
-    z-index: 9999;
-    font-family: sans-serif;
-">
-   🚀📦 FREE SHIPPING & BAC WATER ON ALL ORDERS. ORDERS ON HOLD FROM 18/12 - 12/1
+<div id="ordersHoldBanner" class="orders-hold-banner" role="status" aria-live="polite">
+    <strong>Orders temporarily paused</strong>
+    <span>We're taking a short break and expect to reopen on <strong>12 January 2027</strong>.</span>
+    <span>You can still browse the full catalogue and contact us with any questions or product requests. Thanks for your patience!</span>
 </div>
 
 
@@ -602,19 +608,11 @@ max-height: 80px;
 
 
 <div class="payment-outer-container">
-<button
-    id="add-to-cart-button"
-    type="button"
-    class="btn btn-outline-cart custom-square-width"
-    onclick="addCurrentToCart();">
-    Add to Cart
+<button id="add-to-cart-button" type="button" class="btn btn-outline-cart custom-square-width ordering-disabled" disabled aria-disabled="true">
+    Ordering Paused
 </button>
-<button 
-    id="checkout-button" 
-    type="button"
-    class="btn btn-primary custom-square-width" 
-    onclick="goToCheckout();">
-    Secure Checkout
+<button id="checkout-button" type="button" class="btn btn-primary custom-square-width ordering-disabled" disabled aria-disabled="true">
+    Reopening 12 January
 </button>
 </div>
 
@@ -957,6 +955,10 @@ function getRetatrutideCartQuantity() {
 }
 
 function addCurrentToCart() {
+    if (ORDERS_PAUSED) {
+        showCartToast("Orders are temporarily paused. We expect to reopen on 12 January 2027.");
+        return;
+    }
     const alreadyInCart = getRetatrutideCartQuantity();
 
     // Do not allow another Retatrutide vial to be added in a later click.
@@ -1030,6 +1032,10 @@ function removeCartLine(e, id) {
 }
 
 function goToCheckout() {
+    if (ORDERS_PAUSED) {
+        showCartToast("Orders are temporarily paused. We expect to reopen on 12 January 2027.");
+        return;
+    }
     const alreadyInCart = getRetatrutideCartQuantity();
 
     // Add one vial only if this product is not already in the shared cart.
@@ -1044,6 +1050,15 @@ function goToCheckout() {
 
     updateCartUI();
     window.location.href = "checkout.html";
+}
+
+// Temporary ordering pause. Orders automatically become available again on 12 January 2027 (Australian Eastern time).
+const ORDERS_REOPEN_AT = new Date('2027-01-12T00:00:00+11:00');
+const ORDERS_PAUSED = new Date() < ORDERS_REOPEN_AT;
+if (ORDERS_PAUSED) {
+    localStorage.removeItem('cartItems');
+    localStorage.removeItem('product');
+    localStorage.removeItem('price');
 }
 
 // Gallery & UI Logic
@@ -1061,6 +1076,17 @@ function toggleFaq(btn) {
 window.onload = function() {
     updateSelection();
     updateCartUI();
+    const addButton = document.getElementById('add-to-cart-button');
+    const checkoutButton = document.getElementById('checkout-button');
+    if (!ORDERS_PAUSED) {
+        [addButton, checkoutButton].forEach(button => {
+            if (button) { button.disabled = false; button.classList.remove('ordering-disabled'); button.removeAttribute('aria-disabled'); }
+        });
+        if (addButton) addButton.textContent = 'Add to Cart';
+        if (checkoutButton) checkoutButton.textContent = 'Secure Checkout';
+        const banner = document.getElementById('ordersHoldBanner');
+        if (banner) banner.innerHTML = '<strong>Orders are open again</strong><span>Thanks for your patience — ordering is available.</span>';
+    }
 };
 </script>
 <div style="background-color: #f8d7da; color: #721c24; padding: 15px; text-align: center; font-weight: bold; border: 1px solid #f5c6cb; margin-top: 20px;">
